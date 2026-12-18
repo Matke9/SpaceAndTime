@@ -1,0 +1,17 @@
+{
+    "name": "SpaceAndTime.Projectiles",
+    "rootNamespace": "",
+    "references": [
+        "SpaceAndTime.Core",
+        "SpaceAndTime.Enemies"
+    ],
+    "includePlatforms": [],
+    "excludePlatforms": [],
+    "allowUnsafeCode": false,
+    "overrideReferences": false,
+    "precompiledReferences": [],
+    "autoReferenced": true,
+    "defineConstraints": [],
+    "versionDefines": [],
+    "noEngineReferences": false
+}

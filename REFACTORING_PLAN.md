@@ -247,16 +247,26 @@ SpaceAndTime/
 └── Dev/           # Anything that should NOT ship (cheat keys, debug overlays)
 ```
 
-- [ ] Wrap each folder in a namespace (`SpaceAndTime.Core`,
-      `SpaceAndTime.Player`, …).
-- [ ] Add one `.asmdef` per folder, declaring only the references it
-      actually needs. Most things depend on `Core`; UI also depends on
-      `UnityEngine.UI` / TextMeshPro.
-- [ ] Add a `SpaceAndTime.Tests.EditMode.asmdef` under
-      `Assets/Tests/EditMode/` so the existing test framework package
-      finally has somewhere to run tests.
-- [ ] Move scripts to their new homes **through the Unity editor** so
+- [x] Move scripts to their new homes **through the Unity editor** so
       the `.meta` files (and every scene reference) follow them.
+- [x] Add one `.asmdef` per folder, declaring only the references it
+      actually needs. The actual reference graph:
+      - `SpaceAndTime.Core` — no refs (leaf)
+      - `SpaceAndTime.Camera` — no refs (leaf)
+      - `SpaceAndTime.Audio` → Core
+      - `SpaceAndTime.Tiles` → Core
+      - `SpaceAndTime.Enemies` → Core
+      - `SpaceAndTime.Projectiles` → Core, Enemies
+      - `SpaceAndTime.Player` → Core, Projectiles
+      - `SpaceAndTime.UI` → Core, UnityEngine.UI
+      - `SpaceAndTime.Interactables` → Core, Player, Projectiles
+- [x] Add a `SpaceAndTime.Tests.EditMode.asmdef` under
+      `Assets/Tests/EditMode/` so the existing test framework package
+      finally has somewhere to run tests. Ships with `SmokeTests.cs`
+      as a sanity check.
+- [ ] Wrap each folder in a namespace (`SpaceAndTime.Core`,
+      `SpaceAndTime.Player`, …). *Deferred: asmdefs give the module
+      boundary; namespaces are a follow-up cleanup pass.*
 
 **Acceptance:** changing a UI script does not recompile the Tiles
 module; `Test Runner` lists at least one (trivial) test that passes.
