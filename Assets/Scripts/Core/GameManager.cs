@@ -1,6 +1,5 @@
 using System;
 using UnityEngine;
-using UnityEngine.SceneManagement;
 
 [DefaultExecutionOrder(-100)]
 public class GameManager : MonoBehaviour, IGameState
@@ -29,16 +28,6 @@ public class GameManager : MonoBehaviour, IGameState
     private void OnDestroy()
     {
         GameSystems.UnregisterState(this);
-    }
-
-    private void Update()
-    {
-        if (_isLevelCleared && GameInput.ContinuePressed)
-        {
-            int next = SceneManager.GetActiveScene().buildIndex + 1;
-            if (next < SceneManager.sceneCountInBuildSettings)
-                SceneManager.LoadScene(next);
-        }
     }
 
     public void SetPaused(bool paused)

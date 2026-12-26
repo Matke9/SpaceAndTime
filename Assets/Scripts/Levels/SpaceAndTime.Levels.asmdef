@@ -1,0 +1,17 @@
+{
+    "name": "SpaceAndTime.Levels",
+    "rootNamespace": "",
+    "references": [
+        "SpaceAndTime.Core",
+        "SpaceAndTime.Input"
+    ],
+    "includePlatforms": [],
+    "excludePlatforms": [],
+    "allowUnsafeCode": false,
+    "overrideReferences": false,
+    "precompiledReferences": [],
+    "autoReferenced": true,
+    "defineConstraints": [],
+    "versionDefines": [],
+    "noEngineReferences": false
+}

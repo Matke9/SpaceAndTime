@@ -15,7 +15,7 @@ known sharp edges of this codebase.
 - **Origin:** Built during a game jam over ~1 day (the bulk of commits are
   dated **2025-06-08**). It is now being refactored into a codebase that
   can sustain long-term development — see `REFACTORING_PLAN.md`. Phases
-  0–5 are done; expect some jam-era code to remain in places the plan
+  0–6 are done; expect some jam-era code to remain in places the plan
   hasn't reached yet.
 - **Engine:** **Unity 6 (`6000.3.6f1`)** with the **Universal Render Pipeline
   (URP)** and the **2D Feature** package.
@@ -83,7 +83,7 @@ SpaceAndTime/
 │   ├── Images/MainMenu/          # Main-menu raster art
 │   ├── Material/                 # Physics materials
 │   ├── Prefabs/                  # Gameplay prefabs (flat folder)
-│   ├── Resources/Data/           # GameSettings.asset (loaded by GameSettings.Current)
+│   ├── Resources/Data/           # GameSettings.asset, LevelSequence.asset (loaded via .Current)
 │   ├── Scenes/                   # See §3
 │   ├── Scripts/<Module>/         # Gameplay code, one folder + asmdef per module (see §4)
 │   ├── Settings/                 # URP renderer + scene template
@@ -119,16 +119,23 @@ There is **no CI config** yet (planned in Phase 9).
 | 1     | `Level1.unity`    | First playable level                  |
 | 2     | `Level2.unity`    | Second playable level (currently last)|
 
-How scenes are loaded today:
-- `MainMenu.PlayGame` loads `"Level1"` by name.
-- After a level is cleared, `GameManager.Update` loads
-  `buildIndex + 1` on `GameInput.ContinuePressed`, if that index exists
-  in Build Settings.
-- `UIManager` restarts by reloading the active scene's index and goes to
-  the main menu by loading index `0`.
+**Play order comes from `Assets/Resources/Data/LevelSequence.asset`,
+not from Build Settings.** It lists the main menu, the levels in order
+(each with a display name), and an optional end scene shown after the
+last level (empty = back to the main menu).
 
-Level order is therefore Build Settings order. Phase 6 of the refactor
-plan replaces this with a `LevelSequence` asset.
+- All scene loading goes through the static `LevelFlow` (`Levels/`):
+  `StartGame`, `LoadLevel(index)`, `LoadNextLevel`, `RestartLevel`,
+  `LoadMainMenu`. **Never call `SceneManager.LoadScene` elsewhere**, and
+  never use build indices.
+- After `LevelCleared`, `LevelFlowRunner` (created automatically at
+  startup, kept across scenes) waits for `GameInput.ContinuePressed` and
+  calls `LevelFlow.LoadNextLevel()`.
+- **To add a level:** create the scene, then add it to
+  `LevelSequence.asset`. Editing the asset appends missing scenes to
+  Build Settings; the build check does it again before each build.
+- Build Settings index `0` is still the scene a player build starts in,
+  so keep `mainMenu.unity` first there.
 
 These scenes exist in `Assets/Scenes/` but are **not** in the build —
 treat them as scratch/dev scenes and do not delete without asking:
@@ -149,14 +156,16 @@ Assembly references (no cycles allowed):
 | Assembly | References |
 |---|---|
 | `SpaceAndTime.Input` | `Unity.InputSystem` (leaf) |
-| `SpaceAndTime.Core` | Input |
+| `SpaceAndTime.Core` | — (leaf) |
+| `SpaceAndTime.Levels` | Core, Input |
+| `SpaceAndTime.Levels.Editor` | Levels (Editor only) |
 | `SpaceAndTime.Camera` | Input |
 | `SpaceAndTime.Audio` | Core |
 | `SpaceAndTime.Enemies` | Core |
 | `SpaceAndTime.Tiles` | Core, Input |
 | `SpaceAndTime.Projectiles` | Core, Enemies, Input |
 | `SpaceAndTime.Player` | Core, Projectiles, Input |
-| `SpaceAndTime.UI` | Core, `UnityEngine.UI`, Input |
+| `SpaceAndTime.UI` | Core, `UnityEngine.UI`, Input, Levels |
 | `SpaceAndTime.Interactables` | Core, Player, Projectiles |
 | `SpaceAndTime.Tests.EditMode` | Core + test framework (Editor only) |
 
@@ -168,11 +177,20 @@ actions. The only code that touches the Input System package.
 
 **Core/**
 - `IGameState.cs` / `GameManager.cs` — paused / game-over / level-cleared
-  state and their events; loads the next level on Continue.
+  state and their events.
 - `IGameTime.cs` / `GameTimeManager.cs` — the countdown (also the
   player's HP) and `TimeChanged`.
 - `GameSystems.cs` — per-scene service locator for the two services above.
 - `GameSettings.cs` — global tunables ScriptableObject.
+
+**Levels/**
+- `LevelSequence.cs` — the play-order asset; `LevelEntry.cs` (scene +
+  display name); `SceneRef.cs` (scene asset in the editor, stored path in
+  builds).
+- `LevelFlow.cs` — static, stateless scene loading (see §3).
+- `LevelFlowRunner.cs` — auto-created; loads the next level on Continue.
+- `Editor/SceneRefDrawer.cs` (scene-only inspector field),
+  `Editor/LevelSequenceBuildCheck.cs` (pre-build validation).
 
 **Player/**
 - `PlayerController.cs` — movement, sprite waddle, key inventory, death
@@ -264,7 +282,8 @@ menu), `MainMenu.cs`, `PauseMenuButton.cs`, `WatchManager.cs` (clock fill),
   returns `false` and triggers `PlayerDied` (via `IGameState.TriggerGameOver`)
   when the time would go non-positive.
 - `IGameState.TriggerLevelCleared()` sets `IsLevelCleared = true` and
-  pauses the game; `Continue` (Space) afterwards loads the next level.
+  pauses the game; `Continue` (Space) afterwards loads the next level
+  via `LevelFlowRunner` → `LevelFlow.LoadNextLevel()`.
 - The drag/drop tile registry (`DragDropSystem.draggableObjects`) is
   keyed by `Vector2Int` cell coordinates on `DragDropSystem.grid`. Tiles
   register themselves in `Draggable.Start()`.
@@ -331,8 +350,8 @@ done through the Unity editor.
 
 Resolved by the refactor so far: the duplicate pause system, the
 file/class-name mismatch, static game state, leftover debug logs, empty
-Unity messages, untranslated comments, the hardcoded `buildIndex < 2`
-level check, and the committed WebGL build.
+Unity messages, untranslated comments, the committed WebGL build, and
+scene loading by build index (now `LevelFlow` + `LevelSequence`).
 
 Still open:
 
@@ -341,19 +360,16 @@ Still open:
    `CameraController`, `GameSystems`' fallback). If the script's `Start`
    runs before the target exists, it silently fails. New code should
    prefer `[SerializeField]` references or the services in §5.
-2. **Scene loading is spread over three scripts** (`MainMenu`,
-   `GameManager`, `UIManager`) and mixes a scene name with build indices
-   — see §3. Phase 6 centralises it.
-3. **The `TileType` enum** (22 entries) is a serialization shim. Only
+2. **The `TileType` enum** (22 entries) is a serialization shim. Only
    `YELLOW` is checked, as the fallback when a tile has no
    `TileDefinition`. Don't add entries for new content.
-4. **`WatchManager`'s clock fill** is `.75f - remaining / 100f`: it
+3. **`WatchManager`'s clock fill** is `.75f - remaining / 100f`: it
    assumes a 75-second maximum instead of reading `IGameTime.MaxTime`.
    Changing `maxTime` in `GameSettings` will misdraw the clock.
-5. **Orphan serialized field.** `Player.prefab` still stores
+4. **Orphan serialized field.** `Player.prefab` still stores
    `wasdMovement`, which `PlayerController` no longer has (removed in
    Phase 5). Harmless; Unity drops it the next time the prefab is saved.
-6. **Untracked build folders.** `/Web/` and `*.zip` are git-ignored, but
+5. **Untracked build folders.** `/Web/` and `*.zip` are git-ignored, but
    a build written anywhere else (e.g. `WebBuild/`) will show up as
    untracked. Don't commit build output.
 
@@ -470,7 +486,8 @@ goes through Unity.
 | Change enemy behaviour                    | `Scripts/Enemies/Enemy.cs`                |
 | Add a tile type                           | New `TileDefinition` in `Assets/Data/`    |
 | Change or add a control / key binding     | `InputSystem_Actions.inputactions` + `Scripts/Input/GameInput.cs` |
-| Add a new level                           | New scene → add to Build Settings (order = play order) |
+| Add a new level / change level order      | `Assets/Resources/Data/LevelSequence.asset` |
+| Change how scenes load                    | `Scripts/Levels/LevelFlow.cs`             |
 | Change pause behaviour                    | `Scripts/UI/UIManager.cs` (Pause/Resume)  |
 | Change camera follow / bounds             | `Scripts/Camera/CameraController.cs`      |
 | Music speed-up thresholds                 | `GameSettings.asset` (`musicMediumThreshold`, `musicFastThreshold`) |

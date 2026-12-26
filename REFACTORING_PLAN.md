@@ -252,14 +252,16 @@ SpaceAndTime/
 - [x] Add one `.asmdef` per folder, declaring only the references it
       actually needs. The actual reference graph:
       - `SpaceAndTime.Input` → Unity.InputSystem (leaf; added in Phase 5)
-      - `SpaceAndTime.Core` → Input
+      - `SpaceAndTime.Core` — no refs (leaf)
+      - `SpaceAndTime.Levels` → Core, Input (added in Phase 6)
+      - `SpaceAndTime.Levels.Editor` → Levels (Editor only)
       - `SpaceAndTime.Camera` → Input
       - `SpaceAndTime.Audio` → Core
       - `SpaceAndTime.Tiles` → Core, Input
       - `SpaceAndTime.Enemies` → Core
       - `SpaceAndTime.Projectiles` → Core, Enemies, Input
       - `SpaceAndTime.Player` → Core, Projectiles, Input
-      - `SpaceAndTime.UI` → Core, UnityEngine.UI, Input
+      - `SpaceAndTime.UI` → Core, UnityEngine.UI, Input, Levels
       - `SpaceAndTime.Interactables` → Core, Player, Projectiles
 
       Core must not reference any gameplay module: Core → Player would
@@ -320,14 +322,31 @@ changes the running game.
 Replace `SceneManager.GetActiveScene().buildIndex + 1` and the magic
 `< 2` check with data.
 
-- [ ] Add a `LevelSequence` ScriptableObject: ordered list of
-      `LevelEntry { sceneAsset, displayName, isFinalLevel }`.
-- [ ] `IGameState.LevelCleared` → `LevelLoader` looks up the next
-      entry in `LevelSequence` and loads it (or shows credits if
-      `isFinalLevel`).
-- [ ] Add a `MainMenu` reference to the same `LevelSequence` so "Play"
-      starts at index 0 of gameplay levels.
-- [ ] Add level metadata that can later drive a level-select screen.
+- [x] Add a `LevelSequence` ScriptableObject
+      (`Assets/Resources/Data/LevelSequence.asset`, `LevelSequence.Current`):
+      `mainMenu`, ordered `levels` of `LevelEntry { scene, displayName }`,
+      and an optional `endScene`.
+      *No `isFinalLevel` flag: the last entry is the final level. After
+      it, `endScene` loads (e.g. credits), or the main menu if it's
+      empty. Previously Continue on the last level did nothing.*
+      Scenes are `SceneRef`s: a scene asset in the editor plus a stored
+      path for builds, refreshed on edit and before every build.
+- [x] `IGameState.LevelCleared` → `LevelFlowRunner` waits for
+      `Game/Continue`, then `LevelFlow.LoadNextLevel()` loads the next
+      entry. *The runner is created automatically at startup and kept
+      across scenes, so level scenes need no extra object.* The Continue
+      handling moved out of `GameManager`, so Core no longer references
+      Input.
+- [x] All scene loading goes through the static `LevelFlow`
+      (`StartGame`, `LoadLevel(i)`, `LoadNextLevel`, `RestartLevel`,
+      `LoadMainMenu`). `MainMenu` "Play" and `UIManager` restart / main
+      menu call it; nothing uses Build Settings indices any more.
+- [x] Add level metadata that can later drive a level-select screen:
+      `LevelEntry.DisplayName`, and `LevelFlow.LoadLevel(index)`.
+- [x] Editing the `LevelSequence` adds any missing scenes to Build
+      Settings; a build preprocessor (`LevelSequenceBuildCheck`) does the
+      same, refreshes stored paths, and fails the build if the sequence
+      has no main menu, no levels, or a level without a scene.
 
 **Acceptance:** adding a `Level3` requires only:
 (1) creating the scene, (2) dragging it into `LevelSequence`. No code

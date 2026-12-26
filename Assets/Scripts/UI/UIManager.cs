@@ -1,6 +1,5 @@
 using System.Collections;
 using UnityEngine;
-using UnityEngine.SceneManagement;
 using UnityEngine.UI;
 
 public class UIManager : MonoBehaviour
@@ -55,12 +54,12 @@ public class UIManager : MonoBehaviour
 
     public void Restart()
     {
-        SceneManager.LoadScene(SceneManager.GetActiveScene().buildIndex);
+        LevelFlow.RestartLevel();
     }
 
     public void MainMenu()
     {
-        SceneManager.LoadScene(0);
+        LevelFlow.LoadMainMenu();
     }
 
     void AnimationTimer()

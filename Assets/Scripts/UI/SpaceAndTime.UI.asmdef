@@ -4,7 +4,8 @@
     "references": [
         "SpaceAndTime.Core",
         "UnityEngine.UI",
-        "SpaceAndTime.Input"
+        "SpaceAndTime.Input",
+        "SpaceAndTime.Levels"
     ],
     "includePlatforms": [],
     "excludePlatforms": [],
