@@ -70,6 +70,7 @@ sysinfo.txt
 
 # WebGL build output (run File > Build to regenerate; do not commit)
 /Web/
+/WebBuild/
 *.zip
 
 # Stale Unity upgrade report
