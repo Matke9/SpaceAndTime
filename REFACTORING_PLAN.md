@@ -132,7 +132,7 @@ Make the code easier to read before changing what it does.
       needs its scene reference fixed — this is editor work).
 - [x] Standardise private fields to `camelCase`; rewrite the few
       `is_dragging` / `is_rotating` to `isDragging` / `isRotating`.
-- [ ] Remove empty `Update()` / `Start()` bodies in `Door`, `Key`,
+- [x] Remove empty `Update()` / `Start()` bodies in `Door`, `Key`,
       `Portal`, `PortalCollider`, `ShootSound`, `MainMenu`,
       `HandController` (if Start is truly empty).
 - [x] Remove or downgrade dev-only `Debug.Log` strings:
