@@ -5,7 +5,6 @@ using UnityEngine;
 public class GameTimeManager : MonoBehaviour, IGameTime
 {
     private float _gameTime;
-    private PlayerController _playerController;
 
     public event Action<float> TimeChanged;
 
@@ -19,7 +18,6 @@ public class GameTimeManager : MonoBehaviour, IGameTime
 
     private void Start()
     {
-        _playerController = FindFirstObjectByType<PlayerController>();
         TimeChanged?.Invoke(_gameTime);
     }
 
@@ -77,7 +75,6 @@ public class GameTimeManager : MonoBehaviour, IGameTime
 
     private void HandleTimeOut()
     {
-        if (_playerController != null) _playerController.Die();
         GameSystems.State?.TriggerGameOver();
     }
 }

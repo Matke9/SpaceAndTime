@@ -14,17 +14,28 @@ public class PlayerController : MonoBehaviour
     private float currentWoddle = 0f;
     private float yRotation = 0f;
     private int key = 0;
-    
+    private IGameState _state;
+
     public int GetLastInput()
     {
         return lastInput;
     }
-    
+
     private void Start()
     {
         spriteRenderer = transform.GetChild(0).GetComponent<SpriteRenderer>();
         playerTransform = GetComponent<Transform>();
         playerRigidbody2D = GetComponent<Rigidbody2D>();
+
+        _state = GameSystems.State;
+        if (_state != null)
+            _state.PlayerDied += Die;
+    }
+
+    private void OnDestroy()
+    {
+        if (_state != null)
+            _state.PlayerDied -= Die;
     }
 
     private void Update()
