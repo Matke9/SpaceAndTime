@@ -147,3 +147,5 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 71b677226c5a641499bfea5af750c27d, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
+  item: {fileID: 11400000, guid: 1f8fadc4fd3644d7ab4d701c20b2e487, type: 2}
+  amount: 1

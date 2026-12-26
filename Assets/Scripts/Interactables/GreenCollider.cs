@@ -1,12 +1,18 @@
-using System;
 using UnityEngine;
 
-public class GreenCollider : MonoBehaviour
+/// <summary>
+/// The hit area of a <see cref="Green"/> tile. Each projectile hit grows it
+/// one stage; when it can't grow further the hit area turns off.
+/// </summary>
+public class GreenCollider : MonoBehaviour, IProjectileTarget
 {
-    Green green;
-    float cooldown = 0.1f;
+    // Ignore hits closer together than this, so one shot counts once.
+    private const float HitCooldown = 0.1f;
 
-    void Start()
+    private Green green;
+    private float cooldown = HitCooldown;
+
+    private void Start()
     {
         green = transform.parent.GetComponent<Green>();
     }
@@ -14,26 +20,14 @@ public class GreenCollider : MonoBehaviour
     private void Update()
     {
         if (cooldown > 0)
-        {
             cooldown -= Time.deltaTime;
-        }
     }
 
-    private void OnTriggerEnter2D(Collider2D other)
+    public void OnProjectileHit()
     {
-        if (other.TryGetComponent(out Projectile projectile))
-        {
-            if (cooldown <= 0)
-            {
-                cooldown = 0.1f;
-                projectile.Deactivate();
-                if (!green.ChangePicture())
-                {
-                    gameObject.SetActive(false);
-                }
-            }
-        }
+        if (cooldown > 0) return;
+        cooldown = HitCooldown;
+        if (!green.ChangePicture())
+            gameObject.SetActive(false);
     }
-
 }
-

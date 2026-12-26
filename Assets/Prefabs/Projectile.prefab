@@ -166,7 +166,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 0813bfed3329e2f438ef2f22e258658b, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
-  speed: 2.5
+  _definition: {fileID: 11400000, guid: 9358e64e7b9a4ce896363193e280b3b7, type: 2}
 --- !u!95 &-3926385666988425666
 Animator:
   serializedVersion: 7

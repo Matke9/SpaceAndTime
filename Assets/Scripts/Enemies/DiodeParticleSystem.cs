@@ -1,30 +1,37 @@
 using UnityEngine;
 
+/// <summary>
+/// Plays the diode enemy's particles while its <see cref="MeleeAttack"/>
+/// is attacking.
+/// </summary>
 public class DiodeParticleSystem : MonoBehaviour
 {
     [SerializeField] ParticleSystem particles;
-    private Enemy enemy;
-    private bool played;
-    void Start()
+    private MeleeAttack attack;
+
+    private void Awake()
     {
-        particles.Stop();
-        enemy = GetComponent<Enemy>();
+        attack = GetComponent<MeleeAttack>();
+        if (attack == null)
+            Debug.LogWarning($"{name}: DiodeParticleSystem needs a MeleeAttack on the same GameObject.", this);
     }
 
-    void Update()
+    private void OnEnable()
     {
-        if (enemy.isAttacking)
-        {
-            if (!played)
-            {
-                played = true;
-                particles.Play();
-            }
-        }
-        else
-        {
-            played=false;
-            particles.Stop();
-        }
+        if (attack == null) return;
+        attack.AttackStarted += particles.Play;
+        attack.AttackStopped += particles.Stop;
+    }
+
+    private void OnDisable()
+    {
+        if (attack == null) return;
+        attack.AttackStarted -= particles.Play;
+        attack.AttackStopped -= particles.Stop;
+    }
+
+    private void Start()
+    {
+        particles.Stop();
     }
 }

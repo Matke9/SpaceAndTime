@@ -491,7 +491,6 @@ MonoBehaviour:
   m_EditorClassIdentifier: 
   wallCollider: {fileID: 0}
   _definition: {fileID: 11400000, guid: 21517ff80d8302ab234371de363bbb5a, type: 2}
-  tileType: 0
   outerBrim: {fileID: 4180317778553007932}
 --- !u!50 &2881330846968894122
 Rigidbody2D:

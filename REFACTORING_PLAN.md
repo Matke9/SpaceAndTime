@@ -259,10 +259,10 @@ SpaceAndTime/
       - `SpaceAndTime.Audio` → Core
       - `SpaceAndTime.Tiles` → Core, Input
       - `SpaceAndTime.Enemies` → Core
-      - `SpaceAndTime.Projectiles` → Core, Enemies, Input
+      - `SpaceAndTime.Projectiles` → Core (Enemies and Input dropped in Phase 7)
       - `SpaceAndTime.Player` → Core, Projectiles, Input
       - `SpaceAndTime.UI` → Core, UnityEngine.UI, Input, Levels
-      - `SpaceAndTime.Interactables` → Core, Player, Projectiles
+      - `SpaceAndTime.Interactables` → Core, Player (Projectiles dropped in Phase 7)
 
       Core must not reference any gameplay module: Core → Player would
       be a cycle. When Core needs a gameplay module to react, raise an
@@ -360,20 +360,36 @@ Now that we have services, definitions, and modules, make the bits
 designers will keep adding (enemies, tiles, projectiles, pickups)
 extensible without code changes.
 
-- [ ] **Enemies:** one `EnemyDefinition` SO per archetype, with optional
-      behaviour overrides (move-only, ranged, etc.). `Enemy.cs` becomes
-      a generic driver; specialised behaviour lives in pluggable
-      components (`IEnemyBehaviour`).
-- [ ] **Tiles:** `TileDefinition` SOs drive `Draggable`. The
-      `isMovable` flag replaces the duplicated `*Imovable.prefab`
-      tree. Wall-brim logic continues to live in `DragDropSystem`.
-- [ ] **Projectiles:** generic projectile with a `ProjectileDefinition`
-      SO (`speed`, `lifetime`, `timeCost`, `vfx`, `hitMask`).
-- [ ] **Pickups:** unify `Key` and any future pickup behind a small
-      `IPickup` interface, owned by the player's inventory.
-- [ ] **Object pooling:** keep the hand-rolled pool in `PlayerAttack`,
-      but factor it into a `Pool<T>` helper in `Core/` so the next
-      author doesn't reimplement it.
+- [x] **Enemies:** `Enemy.cs` is now a generic driver (definition,
+      sight of the player, pause, death). Behaviour lives in
+      `IEnemyBehaviour` components, run by priority each physics step:
+      `MeleeAttack` (priority 10) and `ChasePlayer` (0), both on
+      `EnemyCandle.prefab` so every variant inherits them. Stats stay in
+      `EnemyDefinition`, which is now required (the inspector fallback
+      fields were removed). `DiodeParticleSystem` listens to
+      `MeleeAttack.AttackStarted` / `AttackStopped` instead of polling.
+- [x] **Tiles:** `TileDefinition` drives `Draggable`; the `TileType`
+      enum shim is deleted and a tile without a definition can't be
+      moved. *The `*Imovable.prefab` files are kept: they are already
+      Prefab Variants that only override the sprite and the definition,
+      which is the data-only variant this item asked for. Collapsing
+      them would move those overrides onto every scene instance.*
+- [x] **Projectiles:** generic `Projectile` driven by a
+      `ProjectileDefinition` (`speed`, `lifetime`, `timeCost`, `hitMask`,
+      optional `hitEffect`); `PlayerProjectileDefinition.asset` holds the
+      old values. The shooter aims (`Launch(position, direction)`), and
+      anything hit is told through `IProjectileTarget` (Core), which
+      `Enemy`, `GreenCollider` and `PortalCollider` implement. Shot cost
+      moved from `GameSettings.attackTimeCost` to the definition.
+- [x] **Pickups:** `PlayerInventory` (counts per `ItemDefinition`)
+      collects any `IPickup` it touches. `Key.cs` became the generic
+      `ItemPickup` (same script GUID), and `Door` consumes a configurable
+      `requiredItem` (`KeyItem.asset`). *The levels' keys each carried a
+      duplicate Key component added in the scene (one pickup gave two
+      keys); those duplicates were removed.*
+- [x] **Object pooling:** `ComponentPool<T>` in Core, used by
+      `PlayerAttack`. Same behaviour as before: first inactive child, or
+      the first child again when all are in use.
 
 **Acceptance:** adding a new enemy type requires (1) a prefab,
 (2) a new `EnemyDefinition`, (3) optional component for unique

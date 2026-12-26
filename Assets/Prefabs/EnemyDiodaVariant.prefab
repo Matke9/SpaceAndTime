@@ -4900,10 +4900,6 @@ PrefabInstance:
       propertyPath: _definition
       value: 
       objectReference: {fileID: 11400000, guid: f44e50a2609eb1e2b62d7ef4621b3041, type: 2}
-    - target: {fileID: 5778160202145287642, guid: e4812b238a0544845b4db2e55a70a295, type: 3}
-      propertyPath: attackRange
-      value: 3
-      objectReference: {fileID: 0}
     - target: {fileID: 7439844173896491745, guid: e4812b238a0544845b4db2e55a70a295, type: 3}
       propertyPath: m_Name
       value: EnemyDiodaVariant

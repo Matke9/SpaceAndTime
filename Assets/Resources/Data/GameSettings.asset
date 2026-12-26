@@ -14,7 +14,6 @@ MonoBehaviour:
   m_EditorClassIdentifier:
   startingTime: 75
   maxTime: 75
-  attackTimeCost: 5
   enemyAttackTimeDrain: 2
   musicMediumThreshold: 50
   musicFastThreshold: 25

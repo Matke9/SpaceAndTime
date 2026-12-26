@@ -3,8 +3,7 @@
     "rootNamespace": "",
     "references": [
         "SpaceAndTime.Core",
-        "SpaceAndTime.Player",
-        "SpaceAndTime.Projectiles"
+        "SpaceAndTime.Player"
     ],
     "includePlatforms": [],
     "excludePlatforms": [],

@@ -1,164 +1,120 @@
+using System.Linq;
 using UnityEngine;
 
-public class Enemy : MonoBehaviour
+/// <summary>
+/// Generic enemy driver. It owns what every enemy shares: its
+/// <see cref="EnemyDefinition"/>, sight of the player, pausing and dying.
+/// What the enemy actually does lives in <see cref="IEnemyBehaviour"/>
+/// components on the same GameObject.
+/// </summary>
+[RequireComponent(typeof(Rigidbody2D))]
+public class Enemy : MonoBehaviour, IProjectileTarget
 {
     [SerializeField] private EnemyDefinition _definition;
-
+    [Tooltip("Optional. Found by the \"Player\" tag when empty.")]
     [SerializeField] private Transform player;
-    [SerializeField] private float time_value = 5f;
-    [SerializeField] private float moveSpeed = 5f;
-    [SerializeField] private float detectionRange = 10f;
-    [SerializeField] private float attackRange = 0.3f;
-    [SerializeField] private LayerMask obstacleLayer;
 
-    public bool isAttacking;
+    private IEnemyBehaviour[] behaviours;
 
-    private Vector3 lastKnownPlayerPosition;
-    private bool canSeePlayer;
-    private bool isMovingToLastPosition;
-    private bool hasReachedLastPosition;
-    private Rigidbody2D rb;
-    private float sideWoddle = 2f;
-    private float currentWoddle;
-    private float attackTimer = 0f;
-    private float attackCooldown = 2f;
+    public EnemyDefinition Definition => _definition;
+    public Rigidbody2D Body { get; private set; }
+    public Transform Player => player;
+
+    /// <summary>True when the player is in detection range with no
+    /// obstacle in between.</summary>
+    public bool CanSeePlayer { get; private set; }
+
+    /// <summary>Where the player was the last time this enemy saw them.</summary>
+    public Vector2 LastSeenPlayerPosition { get; private set; }
+
+    private void Awake()
+    {
+        Body = GetComponent<Rigidbody2D>();
+        behaviours = GetComponents<IEnemyBehaviour>()
+            .OrderByDescending(b => b.Priority)
+            .ToArray();
+
+        if (_definition == null)
+        {
+            Debug.LogError($"{name} has no EnemyDefinition assigned; disabling it.", this);
+            enabled = false;
+        }
+        else if (behaviours.Length == 0)
+        {
+            Debug.LogWarning($"{name} has no IEnemyBehaviour components, so it will never move or attack.", this);
+        }
+    }
 
     private void Start()
     {
-        if (_definition != null)
-        {
-            moveSpeed = _definition.moveSpeed;
-            detectionRange = _definition.detectionRange;
-            attackRange = _definition.attackRange;
-            attackCooldown = _definition.attackCooldown;
-            time_value = _definition.timeRefundOnKill;
-            obstacleLayer = _definition.obstacleMask;
-        }
-
-        rb = GetComponent<Rigidbody2D>();
         if (player == null)
             player = GameObject.FindGameObjectWithTag("Player")?.transform;
 
-        lastKnownPlayerPosition = transform.position;
-        hasReachedLastPosition = true;
+        LastSeenPlayerPosition = transform.position;
     }
 
     private void Update()
     {
-        if (player == null) return;
-        CheckPlayerVisibility();
+        UpdateSight();
     }
 
     private void FixedUpdate()
     {
-        var state = GameSystems.State;
-        if (state != null && state.IsPaused)
+        if (GameSystems.State?.IsPaused ?? false)
         {
-            rb.linearVelocity = Vector2.zero;
+            Body.linearVelocity = Vector2.zero;
             return;
         }
 
-        MoveEnemy();
+        foreach (IEnemyBehaviour behaviour in behaviours)
+        {
+            if (behaviour.Tick(this, Time.fixedDeltaTime))
+                return;
+        }
+
+        StandStill();
     }
 
-    private void CheckPlayerVisibility()
+    private void UpdateSight()
     {
-        Vector2 directionToPlayer = player.position - transform.position;
-        float distanceToPlayer = directionToPlayer.magnitude;
-
-        if (distanceToPlayer <= detectionRange)
+        if (player == null)
         {
-            RaycastHit2D hit = Physics2D.Raycast(
-                transform.position,
-                directionToPlayer.normalized,
-                distanceToPlayer,
-                obstacleLayer
-            );
+            CanSeePlayer = false;
+            return;
+        }
 
-            if (hit.collider == null)
-            {
-                canSeePlayer = true;
-                lastKnownPlayerPosition = player.position;
-                isMovingToLastPosition = false;
-                hasReachedLastPosition = false;
-                Debug.DrawLine(transform.position, player.position, Color.green);
-            }
-            else
-            {
-                canSeePlayer = false;
-                Debug.DrawLine(transform.position, hit.point, Color.red);
-            }
+        Vector2 toPlayer = player.position - transform.position;
+        float distance = toPlayer.magnitude;
+        if (distance > _definition.detectionRange)
+        {
+            CanSeePlayer = false;
+            return;
+        }
+
+        RaycastHit2D hit = Physics2D.Raycast(transform.position, toPlayer.normalized, distance, _definition.obstacleMask);
+        CanSeePlayer = hit.collider == null;
+        if (CanSeePlayer)
+        {
+            LastSeenPlayerPosition = player.position;
+            Debug.DrawLine(transform.position, player.position, Color.green);
         }
         else
         {
-            canSeePlayer = false;
+            Debug.DrawLine(transform.position, hit.point, Color.red);
         }
-
-        if (!canSeePlayer && !isMovingToLastPosition && !hasReachedLastPosition)
-            isMovingToLastPosition = true;
     }
 
-    private void MoveEnemy()
+    private void StandStill()
     {
-        if (hasReachedLastPosition && !canSeePlayer)
-        {
-            transform.rotation = Quaternion.Euler(0, 0, 0);
-            rb.linearVelocity = Vector2.zero;
-            return;
-        }
-
-        Vector2 targetPosition = canSeePlayer ? player.position : lastKnownPlayerPosition;
-        Vector2 direction = (targetPosition - rb.position).normalized;
-        float distanceToTarget = Vector2.Distance(rb.position, targetPosition);
-
-        if (canSeePlayer && distanceToTarget <= attackRange)
-        {
-            isAttacking = true;
-            rb.linearVelocity = Vector2.zero;
-
-            attackTimer += Time.fixedDeltaTime;
-
-            if (attackTimer >= attackCooldown)
-            {
-                GameSystems.Time?.ReduceTime(GameSettings.Current.enemyAttackTimeDrain);
-                attackTimer = 0f;
-            }
-            return;
-        }
-        else
-        {
-            isAttacking = false;
-            attackTimer = 0f;
-        }
-
-        if (isMovingToLastPosition && distanceToTarget < attackRange)
-        {
-            rb.linearVelocity = Vector2.zero;
-            hasReachedLastPosition = true;
-            isMovingToLastPosition = false;
-            return;
-        }
-
-        rb.linearVelocity = direction * moveSpeed;
-
-        // Flip sprite
-        if (direction.x != 0)
-            transform.localScale = new Vector3(-(Mathf.Sign(direction.x) * 0.67f), 0.67f, 1);
-
-        currentWoddle += sideWoddle;
-
-        if (Mathf.Abs(currentWoddle) > 10f)
-        {
-            sideWoddle *= -1;
-            currentWoddle = Mathf.Sign(currentWoddle) * 10f;
-        }
-
-        transform.rotation = Quaternion.Euler(0, 0, currentWoddle);
+        transform.rotation = Quaternion.identity;
+        Body.linearVelocity = Vector2.zero;
     }
+
+    public void OnProjectileHit() => Die();
 
     public void Die()
     {
-        GameSystems.Time?.AddTime(time_value);
+        GameSystems.Time?.AddTime(_definition.timeRefundOnKill);
         Destroy(gameObject);
     }
 }

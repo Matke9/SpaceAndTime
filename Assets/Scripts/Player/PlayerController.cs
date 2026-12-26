@@ -15,7 +15,6 @@ public class PlayerController : MonoBehaviour
     private float sideWoddle = 0.5f;
     private float currentWoddle = 0f;
     private float yRotation = 0f;
-    private int key = 0;
     private IGameState _state;
 
     public int GetLastInput()
@@ -125,18 +124,4 @@ public class PlayerController : MonoBehaviour
         playerRigidbody2D.linearVelocity = Vector2.zero;   
     }
     
-    public void PickUpKey()
-    {
-        key++;
-    }
-    public bool UseKey()
-    {
-        if (key > 0)
-        {
-            key--;
-            return true;
-        }
-
-        return false;
-    }
 }

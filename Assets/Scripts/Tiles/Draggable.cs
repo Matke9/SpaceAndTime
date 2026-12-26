@@ -1,27 +1,22 @@
 using UnityEngine;
 
-// TileType is kept as a serialization shim; prefer TileDefinition.isMovable going forward.
-public enum TileType
-{
-    YELLOW, RED, BLUE, GREEN, PURPLE, ORANGE, BLACK, WHITE, GRAY, BROWN, PINK,
-    BROWN_DARK, PINK_DARK, YELLOW_DARK, RED_DARK, BLUE_DARK, GREEN_DARK,
-    PURPLE_DARK, ORANGE_DARK, BLACK_DARK, WHITE_DARK, GRAY_DARK
-}
-
 public class Draggable : MonoBehaviour
 {
     public Collider2D wallCollider;
 
     [SerializeField] private TileDefinition _definition;
-    [SerializeField] public TileType tileType;
     [SerializeField] public GameObject outerBrim;
 
     DragDropSystem dragDropSystem;
 
-    public bool IsMovable => _definition != null ? _definition.isMovable : tileType == TileType.YELLOW;
+    public TileDefinition Definition => _definition;
+    public bool IsMovable => _definition != null && _definition.isMovable;
 
     private void Start()
     {
+        if (_definition == null)
+            Debug.LogError($"{name} has no TileDefinition assigned; it can't be moved.", this);
+
         dragDropSystem = FindFirstObjectByType<DragDropSystem>();
         wallCollider = GetComponent<CompositeCollider2D>();
 

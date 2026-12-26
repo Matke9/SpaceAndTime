@@ -32,43 +32,49 @@ If you find yourself about to add a `switch`/`case` or a new enum branch
 inside a long-lived system, stop and add a new ScriptableObject or
 component instead.
 
-## 3. Current state (post Phase 2)
+## 3. Current state (post Phase 7)
 
-- **Tunables live in data, not code.** Three ScriptableObjects:
-  - `GameSettings` — global tunables (timer, attack costs, music
-    thresholds). One singleton at `Assets/Resources/Data/GameSettings.asset`,
-    accessed via `GameSettings.Current`.
-  - `EnemyDefinition` — per-archetype enemy stats. Wired into each
-    enemy prefab's `_definition` slot; `Enemy.cs` reads from it in
-    `Start()` and falls back to its inspector fields.
-  - `TileDefinition` — per-tile-type metadata
-    (`displayName`, `isMovable`, `colour`). Wired into each `Draggable`
-    prefab; `Draggable.IsMovable` falls back to `tileType == YELLOW`.
-- **Global runtime state is still static** (`GameManager.pausedGame`,
-  `GameTimeManager.gameTime`). Systems still poll those statics every
-  frame. **Phase 3 replaces this with services and events.**
-- All gameplay code lives flat in `Assets/Scripts/` with no namespaces
-  and no assembly definitions. **Phase 4 splits this into modules.**
+- **Modules with real boundaries.** `Assets/Scripts/` is split into
+  module folders, each its own assembly (`SpaceAndTime.<Module>`). Core
+  references no gameplay module; the full reference graph is in
+  `CLAUDE.md` §4. Namespaces are not added yet.
+- **Services and events, not statics.** `IGameState` and `IGameTime`
+  (reached via `GameSystems`) own session state and raise `Paused`,
+  `Resumed`, `PlayerDied`, `LevelCleared` and `TimeChanged`.
+- **Data over code.** `GameSettings` (global numbers) plus one
+  definition asset per content type under `Assets/Data/`:
+  `EnemyDefinition`, `TileDefinition`, `ProjectileDefinition`,
+  `ItemDefinition`.
+- **Pluggable content through interfaces.**
+  - Enemies: `Enemy` is a generic driver running `IEnemyBehaviour`
+    components (`ChasePlayer`, `MeleeAttack`) by priority.
+  - Projectiles: one generic `Projectile`; whatever it hits is told via
+    `IProjectileTarget`.
+  - Pickups: `PlayerInventory` collects any `IPickup`; `ItemPickup`
+    adds an `ItemDefinition`, and `Door` consumes one.
+- **Input through one facade.** `GameInput` over the project-wide Input
+  System actions.
+- **Level flow from data.** `LevelSequence` sets the play order;
+  `LevelFlow` does all scene loading.
 
-## 4. Target module layout
-
-Phase 4 of the refactoring plan splits `Assets/Scripts/` into modules,
-each with its own namespace and assembly definition:
+## 4. Module layout
 
 | Module          | Responsibility                                              |
 |-----------------|-------------------------------------------------------------|
-| `Core`          | Game services (time, state), settings, service locator      |
-| `Player`        | Player movement, attack, custom cursor                      |
-| `Enemies`       | Enemy AI and archetypes                                     |
+| `Core`          | Game services (time, state), settings, service locator, `ComponentPool`, `IProjectileTarget` |
+| `Input`         | `GameInput` facade over the Input System                    |
+| `Levels`        | `LevelSequence` data and `LevelFlow` scene loading          |
+| `Player`        | Movement, attack, cursor, inventory and pickups             |
+| `Enemies`       | Enemy driver, behaviours and definitions                    |
 | `Tiles`         | Drag-drop puzzle grid and tile definitions                  |
-| `Interactables` | Doors, keys, portals, destructibles                         |
-| `Projectiles`   | Projectile behaviour and pooling                            |
+| `Interactables` | Doors, item pickups, portals, destructibles                 |
+| `Projectiles`   | Generic projectile and its definition                       |
 | `Audio`         | Music and sound effects                                     |
 | `Camera`        | Camera follow and zoom                                      |
 | `UI`            | Menus, HUD, win/lose screens                                |
-| `Dev`           | Debug-only tooling that must not ship                       |
+| `Dev`           | Debug-only tooling that must not ship (empty)               |
 
-## 5. Target runtime model
+## 5. Runtime model (target, mostly in place)
 
 - **Services over statics.** `IGameTime` and `IGameState` replace the
   static `GameManager`/`GameTimeManager` fields, owned by a single

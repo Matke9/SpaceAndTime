@@ -14,6 +14,7 @@ GameObject:
   - component: {fileID: 4668611520156478072}
   - component: {fileID: 3778925708511639550}
   - component: {fileID: 8594480061940777335}
+  - component: {fileID: 5053652360515778727}
   m_Layer: 3
   m_Name: Player
   m_TagString: Player
@@ -77,7 +78,6 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: 
   moveSpeed: 2
-  wasdMovement: 1
   deathSprite: {fileID: 1499701761984015230, guid: 10ac2dd9f28fdac4f856c3bb64a23a9d, type: 3}
 --- !u!61 &4668611520156478072
 BoxCollider2D:
@@ -325,3 +325,15 @@ SpriteRenderer:
   m_WasSpriteAssigned: 1
   m_MaskInteraction: 0
   m_SpriteSortPoint: 0
+--- !u!114 &5053652360515778727
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1246373823327510637}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 386d74f680da4a47867b7217ce8c7486, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 

@@ -12,6 +12,8 @@ GameObject:
   - component: {fileID: 5778160202145287642}
   - component: {fileID: 8990451726317365140}
   - component: {fileID: 8980244399271181152}
+  - component: {fileID: 8613440411442876708}
+  - component: {fileID: 4585268470031297417}
   m_Layer: 6
   m_Name: EnemyCandle
   m_TagString: Untagged
@@ -49,14 +51,6 @@ MonoBehaviour:
   m_EditorClassIdentifier: 
   _definition: {fileID: 11400000, guid: 77eae3457c494b5b9ccc7aebdd1eb8e4, type: 2}
   player: {fileID: 0}
-  time_value: 5
-  moveSpeed: 1.5
-  detectionRange: 10
-  attackRange: 0.3
-  obstacleLayer:
-    serializedVersion: 2
-    m_Bits: 128
-  isAttacking: 0
 --- !u!50 &8990451726317365140
 Rigidbody2D:
   serializedVersion: 5
@@ -211,3 +205,30 @@ SpriteRenderer:
   m_SpriteTileMode: 0
   m_WasSpriteAssigned: 1
   m_SpriteSortPoint: 0
+--- !u!114 &8613440411442876708
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 7439844173896491745}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: a34c9582ab854c989d6aee6a2e8bab5b, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
+  priority: 0
+  spriteScale: 0.67
+--- !u!114 &4585268470031297417
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 7439844173896491745}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: f58766b18a184bb181ce1ef451e1adb1, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
+  priority: 10

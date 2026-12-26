@@ -19,9 +19,6 @@ public class GameSettings : ScriptableObject
     public float startingTime = 75f;
     public float maxTime = 75f;
 
-    [Header("Player")]
-    public float attackTimeCost = 5f;
-
     [Header("Enemy")]
     public float enemyAttackTimeDrain = 2f;
 

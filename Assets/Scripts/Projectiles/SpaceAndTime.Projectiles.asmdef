@@ -2,9 +2,7 @@
     "name": "SpaceAndTime.Projectiles",
     "rootNamespace": "",
     "references": [
-        "SpaceAndTime.Core",
-        "SpaceAndTime.Enemies",
-        "SpaceAndTime.Input"
+        "SpaceAndTime.Core"
     ],
     "includePlatforms": [],
     "excludePlatforms": [],

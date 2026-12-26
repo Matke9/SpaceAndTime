@@ -15,7 +15,7 @@ known sharp edges of this codebase.
 - **Origin:** Built during a game jam over ~1 day (the bulk of commits are
   dated **2025-06-08**). It is now being refactored into a codebase that
   can sustain long-term development — see `REFACTORING_PLAN.md`. Phases
-  0–6 are done; expect some jam-era code to remain in places the plan
+  0–7 are done; expect some jam-era code to remain in places the plan
   hasn't reached yet.
 - **Engine:** **Unity 6 (`6000.3.6f1`)** with the **Universal Render Pipeline
   (URP)** and the **2D Feature** package.
@@ -79,7 +79,7 @@ current set, you are creating tomorrow's bug.
 SpaceAndTime/
 ├── Assets/
 │   ├── Animations/               # Animator controllers + .anim clips (flat)
-│   ├── Data/                     # Per-type definitions: EnemyDefinition, TileDefinition assets
+│   ├── Data/                     # Per-type definitions: enemy, tile, projectile, item assets
 │   ├── Images/MainMenu/          # Main-menu raster art
 │   ├── Material/                 # Physics materials
 │   ├── Prefabs/                  # Gameplay prefabs (flat folder)
@@ -102,7 +102,7 @@ SpaceAndTime/
 ├── README.md, LICENSE, ARCHITECTURE.md
 ├── REFACTORING_PLAN.md           # Phased refactor plan + progress checkboxes
 ├── .vsconfig, .idea/             # IDE settings (committed)
-└── .gitignore                    # Unity gitignore + /Web/ and *.zip
+└── .gitignore                    # Unity gitignore + /Web/, /WebBuild/ and *.zip
 ```
 
 There is **no CI config** yet (planned in Phase 9).
@@ -163,10 +163,10 @@ Assembly references (no cycles allowed):
 | `SpaceAndTime.Audio` | Core |
 | `SpaceAndTime.Enemies` | Core |
 | `SpaceAndTime.Tiles` | Core, Input |
-| `SpaceAndTime.Projectiles` | Core, Enemies, Input |
+| `SpaceAndTime.Projectiles` | Core |
 | `SpaceAndTime.Player` | Core, Projectiles, Input |
 | `SpaceAndTime.UI` | Core, `UnityEngine.UI`, Input, Levels |
-| `SpaceAndTime.Interactables` | Core, Player, Projectiles |
+| `SpaceAndTime.Interactables` | Core, Player |
 | `SpaceAndTime.Tests.EditMode` | Core + test framework (Editor only) |
 
 If a new script needs a type from another module, add that module to its
@@ -182,6 +182,8 @@ actions. The only code that touches the Input System package.
   player's HP) and `TimeChanged`.
 - `GameSystems.cs` — per-scene service locator for the two services above.
 - `GameSettings.cs` — global tunables ScriptableObject.
+- `IProjectileTarget.cs` — implemented by anything a projectile can hit.
+- `ComponentPool.cs` — fixed pool over a holder's pre-placed children.
 
 **Levels/**
 - `LevelSequence.cs` — the play-order asset; `LevelEntry.cs` (scene +
@@ -193,15 +195,25 @@ actions. The only code that touches the Input System package.
   `Editor/LevelSequenceBuildCheck.cs` (pre-build validation).
 
 **Player/**
-- `PlayerController.cs` — movement, sprite waddle, key inventory, death
-  (subscribes to `PlayerDied`).
-- `PlayerAttack.cs` — shooting, projectile pooling via `fireballHolder`
-  children.
+- `PlayerController.cs` — movement, sprite waddle, death (subscribes to
+  `PlayerDied`).
+- `PlayerAttack.cs` — aims at the pointer and fires from a
+  `ComponentPool<Projectile>` over `fireballHolder`'s children.
+- `PlayerInventory.cs` — item counts per `ItemDefinition`; collects any
+  `IPickup` it touches. `ItemDefinition.cs`, `IPickup.cs`.
 - `HandController.cs` — custom cursor (idle/pinch hand sprites).
 
-**Enemies/** — `Enemy.cs` (LoS check + chase + attack, drains time on
-hit), `EnemyDefinition.cs`, `DiodeParticleSystem.cs` (FX driven by
-`Enemy.isAttacking`).
+**Enemies/**
+- `Enemy.cs` — generic driver: definition, sight of the player, pause,
+  death (an `IProjectileTarget`). Runs the `IEnemyBehaviour` components
+  on the same GameObject, highest `Priority` first; the first whose
+  `Tick` returns true acts that step, otherwise the enemy stands still.
+- Behaviours: `MeleeAttack.cs` (priority 10; drains time in range, raises
+  `AttackStarted` / `AttackStopped`), `ChasePlayer.cs` (priority 0;
+  chases, then searches the last-seen spot). Both sit on
+  `EnemyCandle.prefab`, so every enemy variant inherits them.
+- `EnemyDefinition.cs` — per-archetype stats. `DiodeParticleSystem.cs` —
+  FX on `MeleeAttack`'s events.
 
 **Tiles/**
 - `DragDropSystem.cs` — owns the `Dictionary<Vector2Int, GameObject>` of
@@ -210,13 +222,17 @@ hit), `EnemyDefinition.cs`, `DiodeParticleSystem.cs` (FX driven by
 - `TileDefinition.cs` — per-tile-type data.
 
 **Interactables/**
-- `Door.cs` — consumes a key and calls `IGameState.TriggerLevelCleared()`.
-- `Key.cs` — picked up by the player.
+- `Door.cs` — consumes its `requiredItem` from the player's inventory
+  and calls `IGameState.TriggerLevelCleared()`.
+- `ItemPickup.cs` — an `IPickup` that adds an `ItemDefinition` (e.g.
+  `KeyItem`) to the inventory. Was `Key.cs`; same script GUID.
 - `Portal.cs` + `PortalCollider.cs` — multi-stage portal that "charges" when
   hit by projectiles, then teleports the player.
 - `Green.cs` + `GreenCollider.cs` — multi-stage destructible (vine/road).
+  `PortalCollider` and `GreenCollider` are `IProjectileTarget`s.
 
-**Projectiles/** — `Projectile.cs`: pooled projectile, aims at the pointer.
+**Projectiles/** — `Projectile.cs` (generic; `Launch(position, direction)`,
+notifies `IProjectileTarget`s it hits) and `ProjectileDefinition.cs`.
 
 **Camera/** — `CameraController.cs` (smooth follow, optional bounds),
 `CameraZoom.cs` (scroll zoom).
@@ -246,19 +262,32 @@ menu), `MainMenu.cs`, `PauseMenuButton.cs`, `WatchManager.cs` (clock fill),
   - `GameSettings` (singleton, loaded from
     `Assets/Resources/Data/GameSettings.asset` via `GameSettings.Current`)
     holds the global numbers: `startingTime`, `maxTime`,
-    `attackTimeCost`, `enemyAttackTimeDrain`, `musicMediumThreshold`,
-    `musicFastThreshold`. **Do not** reintroduce hardcoded 75/5/2/50/25
-    values — read them from `GameSettings.Current`.
-  - `EnemyDefinition` (per-archetype, under `Assets/Data/`) holds an
-    enemy's stats. `Enemy.cs` reads from `_definition` in `Start()` and
-    falls back to its own inspector fields when none is assigned.
-    A new enemy = a new prefab + a new `EnemyDefinition`, no `Enemy.cs` edit.
-  - `TileDefinition` (per-tile-type, under `Assets/Data/`) holds tile
-    metadata. `Draggable.IsMovable` reads from `_definition.isMovable`
-    and falls back to `tileType == YELLOW`. A new tile type = a new
-    `TileDefinition` (and a behaviour component if it has unique logic).
-    The `TileType` enum is a serialization shim and **must not** be
-    extended for new content; add a `TileDefinition` instead.
+    `enemyAttackTimeDrain`, `musicMediumThreshold`, `musicFastThreshold`.
+    **Do not** reintroduce hardcoded 75/2/50/25 values — read them from
+    `GameSettings.Current`.
+  - Per-type definitions live under `Assets/Data/`, and every prefab of
+    that type must have one assigned (missing ones log an error):
+    - `EnemyDefinition` — enemy stats. **A new enemy** = a prefab
+      (usually a variant of `EnemyCandle`) + a new `EnemyDefinition` +
+      optionally a new `IEnemyBehaviour` component. No `Enemy.cs` edit.
+    - `TileDefinition` — tile data; `Draggable.IsMovable` reads
+      `isMovable`. **A new tile type** = a new `TileDefinition` (and a
+      behaviour component if it has unique logic). Immovable tiles are
+      Prefab Variants (`*Imovable.prefab`) overriding the sprite and the
+      definition.
+    - `ProjectileDefinition` — speed, lifetime, time cost per shot,
+      hit mask, optional hit effect. **A new projectile** = a new
+      definition on a projectile prefab.
+    - `ItemDefinition` — a carryable item (`KeyItem`). **A new item** =
+      a new definition on an `ItemPickup`; doors and other consumers
+      take the item they need as a field.
+- **Talking to things you hit or touch goes through interfaces**, never
+  concrete types: projectiles call `IProjectileTarget.OnProjectileHit()`
+  on what they hit (Core); `PlayerInventory` calls `IPickup.PickUp()` on
+  pickups it touches (Player). A new hittable thing or pickup implements
+  the interface; don't add a type check to `Projectile` or the inventory.
+- **Pools:** reuse `ComponentPool<T>` (Core) instead of hand-rolling a
+  pool.
 - **Session state lives behind services, not statics.**
   - `IGameState` (implemented by `GameManager`) owns `IsPaused`,
     `IsGameOver`, `IsLevelCleared` plus the events `Paused`, `Resumed`,
@@ -289,9 +318,10 @@ menu), `MainMenu.cs`, `PauseMenuButton.cs`, `WatchManager.cs` (clock fill),
   register themselves in `Draggable.Start()`.
 - **Layers used (see `ProjectSettings/TagManager.asset`):**
   `3 Player`, `6 Enemy`, `7 Wall`, `8 Dragged`, `9 Item`, `10 Projectile`.
-  Several scripts hard-code these layer numbers (`Projectile.cs` checks
-  `collision.gameObject.layer == 3`, `DragDropSystem.SetLayerRecursively`
-  toggles between `7` and `8`). If you need to introduce a new layer,
+  Some code still hard-codes these layer numbers
+  (`DragDropSystem.SetLayerRecursively` toggles between `7` and `8`;
+  `ProjectileDefinition.hitMask` defaults to "everything but layer 3").
+  Projectiles otherwise use their definition's `hitMask`. If you need to introduce a new layer,
   prefer `LayerMask.NameToLayer` — but expect existing code to keep using
   the literals.
 - **Tags relied on:** `"Player"` (used by several `FindGameObjectWithTag`
@@ -350,28 +380,27 @@ done through the Unity editor.
 
 Resolved by the refactor so far: the duplicate pause system, the
 file/class-name mismatch, static game state, leftover debug logs, empty
-Unity messages, untranslated comments, the committed WebGL build, and
-scene loading by build index (now `LevelFlow` + `LevelSequence`).
+Unity messages, untranslated comments, the committed WebGL build,
+scene loading by build index (now `LevelFlow` + `LevelSequence`), the
+`TileType` enum, and the orphan `wasdMovement` field.
 
 Still open:
 
 1. **`FindFirstObjectByType` / `FindGameObjectWithTag` in `Start`.** Many
-   scripts grab references this way (`Door`, `Key`, `PlayerAttack`,
-   `CameraController`, `GameSystems`' fallback). If the script's `Start`
+   scripts grab references this way (`Draggable`, `Portal`, `Enemy`'s
+   player lookup, `CameraController`, `GameSystems`' fallback). If the script's `Start`
    runs before the target exists, it silently fails. New code should
    prefer `[SerializeField]` references or the services in §5.
-2. **The `TileType` enum** (22 entries) is a serialization shim. Only
-   `YELLOW` is checked, as the fallback when a tile has no
-   `TileDefinition`. Don't add entries for new content.
-3. **`WatchManager`'s clock fill** is `.75f - remaining / 100f`: it
+2. **`WatchManager`'s clock fill** is `.75f - remaining / 100f`: it
    assumes a 75-second maximum instead of reading `IGameTime.MaxTime`.
    Changing `maxTime` in `GameSettings` will misdraw the clock.
-4. **Orphan serialized field.** `Player.prefab` still stores
-   `wasdMovement`, which `PlayerController` no longer has (removed in
-   Phase 5). Harmless; Unity drops it the next time the prefab is saved.
-5. **Untracked build folders.** `/Web/` and `*.zip` are git-ignored, but
-   a build written anywhere else (e.g. `WebBuild/`) will show up as
-   untracked. Don't commit build output.
+3. **Build folders.** `/Web/`, `/WebBuild/` and `*.zip` are git-ignored;
+   a build written anywhere else will show up as untracked. Don't commit
+   build output.
+4. **Some prefabs and scenes were wired by hand-edited YAML** in Phase 7
+   (enemy behaviours, player inventory, key/door items). If one looks
+   odd in the inspector, re-save it from the editor rather than editing
+   the YAML further.
 
 ---
 
@@ -480,11 +509,15 @@ goes through Unity.
 
 | I want to…                                | Look at…                                  |
 |-------------------------------------------|-------------------------------------------|
-| Change starting time / max HP / shot cost | `Assets/Resources/Data/GameSettings.asset`|
+| Change starting time / max HP             | `Assets/Resources/Data/GameSettings.asset`|
+| Change shot cost / speed / lifetime       | `Assets/Data/PlayerProjectileDefinition.asset` |
 | Change shot cooldown                      | `PlayerAttack` component on `Player.prefab`|
 | Tweak an enemy's stats                    | Its `EnemyDefinition` in `Assets/Data/`   |
-| Change enemy behaviour                    | `Scripts/Enemies/Enemy.cs`                |
+| Add a new enemy                           | Variant of `EnemyCandle.prefab` + new `EnemyDefinition` (+ `IEnemyBehaviour` component if new behaviour) |
+| Change chase / melee behaviour            | `Scripts/Enemies/ChasePlayer.cs`, `MeleeAttack.cs` |
 | Add a tile type                           | New `TileDefinition` in `Assets/Data/`    |
+| Add a collectable item                    | New `ItemDefinition` + an `ItemPickup` using it |
+| Make something react to being shot        | Implement `IProjectileTarget` on its collider's GameObject |
 | Change or add a control / key binding     | `InputSystem_Actions.inputactions` + `Scripts/Input/GameInput.cs` |
 | Add a new level / change level order      | `Assets/Resources/Data/LevelSequence.asset` |
 | Change how scenes load                    | `Scripts/Levels/LevelFlow.cs`             |

@@ -1,24 +1,27 @@
-using System;
 using UnityEngine;
 
-public class PortalCollider : MonoBehaviour
+/// <summary>
+/// The trigger area of a <see cref="Portal"/>. Projectile hits charge the
+/// portal; once it's charged, the player touching it teleports.
+/// </summary>
+public class PortalCollider : MonoBehaviour, IProjectileTarget
 {
     private Portal portal;
 
-    void Start()
+    private void Start()
     {
         portal = transform.parent.GetChild(0).GetComponent<Portal>();
     }
 
+    public void OnProjectileHit()
+    {
+        if (!portal.finished)
+            portal.ChangePicture();
+    }
+
     private void OnTriggerEnter2D(Collider2D other)
     {
-        if (other.GetComponent<Projectile>() != null && portal.finished == false)
-        {
-            portal.ChangePicture();
-        }
-        if (other.GetComponent<PlayerController>() != null && portal.finished == true)
-        {
+        if (portal.finished && other.GetComponent<PlayerController>() != null)
             portal.Teleport();
-        }
     }
 }

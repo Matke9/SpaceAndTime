@@ -1,27 +1,23 @@
 using UnityEngine;
 
+/// <summary>
+/// Fires projectiles from a pool toward the pointer. Each shot costs the
+/// projectile's <see cref="ProjectileDefinition.timeCost"/> in game time.
+/// </summary>
 public class PlayerAttack : MonoBehaviour
 {
     [SerializeField] private float attackCooldown;
     [SerializeField] private Transform firePoint;
+    [Tooltip("Parent of the pre-placed projectiles to shoot.")]
     [SerializeField] private Transform fireballHolder;
     [SerializeField] private AudioSource audioSource;
-    private GameObject[] fireballs;
-    private PlayerController playerController;
 
-    //private Animator anim;
-    private PlayerController playerMovement;
+    private ComponentPool<Projectile> projectiles;
     private float cooldownTimer = Mathf.Infinity;
 
     private void Awake()
     {
-        playerMovement = GetComponent<PlayerController>();
-        fireballs = new GameObject[fireballHolder.childCount];
-        playerController = FindFirstObjectByType<PlayerController>();
-        for (int i = 0; i < fireballHolder.childCount; i++)
-        {
-            fireballs[i] = fireballHolder.GetChild(i).gameObject;
-        }
+        projectiles = new ComponentPool<Projectile>(fireballHolder);
     }
 
     private void Update()
@@ -36,23 +32,23 @@ public class PlayerAttack : MonoBehaviour
     private void Attack()
     {
         audioSource.Play();
+
+        Projectile projectile = projectiles.Get();
+        if (projectile == null || projectile.Definition == null) return;
+
         var time = GameSystems.Time;
         bool paused = GameSystems.State?.IsPaused ?? false;
-        if (time != null && time.ReduceTime(GameSettings.Current.attackTimeCost) && !paused)
+        if (time != null && time.ReduceTime(projectile.Definition.timeCost) && !paused)
         {
             cooldownTimer = 0;
-            fireballs[FindFireball()].transform.position =
-                new Vector3(firePoint.position.x, firePoint.position.y, firePoint.position.z);
-            fireballs[FindFireball()].GetComponent<Projectile>().SetDirection();
+            projectile.Launch(firePoint.position, AimDirection());
         }
     }
-    private int FindFireball()
+
+    private Vector2 AimDirection()
     {
-        for (int i = 0; i < fireballs.Length; i++)
-        {
-            if (!fireballs[i].activeInHierarchy)
-                return i;
-        }
-        return 0;
+        Vector3 pointer = Camera.main.ScreenToWorldPoint(GameInput.PointerPosition);
+        Vector2 direction = pointer - firePoint.position;
+        return direction.sqrMagnitude > 0f ? direction : Vector2.right;
     }
 }
