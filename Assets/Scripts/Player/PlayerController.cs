@@ -2,8 +2,10 @@ using UnityEngine;
 
 public class PlayerController : MonoBehaviour
 {
+    // A stick has to be pushed at least this far to count as a direction.
+    private const float MoveThreshold = 0.5f;
+
     [SerializeField] private float moveSpeed = 5f;
-    [SerializeField] private bool wasdMovement;
     [SerializeField] private Sprite deathSprite;
     private SpriteRenderer spriteRenderer;
     private bool death = false;
@@ -43,26 +45,13 @@ public class PlayerController : MonoBehaviour
         var state = GameSystems.State;
         if ((state == null || !state.IsPaused) && death == false)
         {
-            bool pressedUp;
-            bool pressedLeft;
-            bool pressedDown;
-            bool pressedRight;
+            Vector2 move = GameInput.Move;
+            bool pressedUp = move.y > MoveThreshold;
+            bool pressedDown = move.y < -MoveThreshold;
+            bool pressedLeft = move.x < -MoveThreshold;
+            bool pressedRight = move.x > MoveThreshold;
             int moveUpDown = 0;
             int moveLeftRight = 0;
-            if (wasdMovement)
-            {
-                pressedUp = Input.GetKey(KeyCode.W);
-                pressedLeft = Input.GetKey(KeyCode.A);
-                pressedDown = Input.GetKey(KeyCode.S);
-                pressedRight = Input.GetKey(KeyCode.D);
-            }
-            else
-            {
-                pressedUp = Input.GetKey(KeyCode.UpArrow);
-                pressedLeft = Input.GetKey(KeyCode.LeftArrow);
-                pressedDown = Input.GetKey(KeyCode.DownArrow);
-                pressedRight = Input.GetKey(KeyCode.RightArrow);
-            }
 
             if (pressedUp && !pressedDown)
             {

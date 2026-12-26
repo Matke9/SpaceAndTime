@@ -3,7 +3,8 @@
     "rootNamespace": "",
     "references": [
         "SpaceAndTime.Core",
-        "UnityEngine.UI"
+        "UnityEngine.UI",
+        "SpaceAndTime.Input"
     ],
     "includePlatforms": [],
     "excludePlatforms": [],

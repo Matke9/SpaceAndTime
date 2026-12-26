@@ -13,13 +13,13 @@ public class HandController : MonoBehaviour
 
     void Update()
     {
-        transform.position = Input.mousePosition;
-        if (Input.GetMouseButtonDown(0))
+        transform.position = GameInput.PointerPosition;
+        if (GameInput.GrabPressed)
         {
             handIdle.SetActive(false);
             handPinch.SetActive(true);
         }
-        if (Input.GetMouseButtonUp(0))
+        if (GameInput.GrabReleased)
         {
             handIdle.SetActive(true);
             handPinch.SetActive(false);

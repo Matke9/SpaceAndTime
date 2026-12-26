@@ -20,7 +20,7 @@ public class CameraZoom : MonoBehaviour
 
     private void Update()
     {
-        float scroll = Input.GetAxis("Mouse ScrollWheel");
+        float scroll = GameInput.Zoom;
         zoom -= scroll * zoomMultiplier;
         zoom = Mathf.Clamp(zoom, minZoom, maxZoom);
         cam.orthographicSize = Mathf.SmoothDamp(cam.orthographicSize, zoom, ref velocity, smoothTime);

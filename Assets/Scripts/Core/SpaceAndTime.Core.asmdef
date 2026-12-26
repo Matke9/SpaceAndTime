@@ -1,7 +1,9 @@
 {
     "name": "SpaceAndTime.Core",
     "rootNamespace": "",
-    "references": [],
+    "references": [
+        "SpaceAndTime.Input"
+    ],
     "includePlatforms": [],
     "excludePlatforms": [],
     "allowUnsafeCode": false,

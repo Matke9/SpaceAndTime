@@ -33,7 +33,7 @@ public class GameManager : MonoBehaviour, IGameState
 
     private void Update()
     {
-        if (_isLevelCleared && Input.GetKeyDown(KeyCode.Space))
+        if (_isLevelCleared && GameInput.ContinuePressed)
         {
             int next = SceneManager.GetActiveScene().buildIndex + 1;
             if (next < SceneManager.sceneCountInBuildSettings)

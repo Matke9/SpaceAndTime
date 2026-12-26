@@ -27,7 +27,7 @@ public class PlayerAttack : MonoBehaviour
     private void Update()
     {
         bool paused = GameSystems.State?.IsPaused ?? false;
-        if (Input.GetKeyDown(KeyCode.Space) && cooldownTimer > attackCooldown && !paused)
+        if (GameInput.AttackPressed && cooldownTimer > attackCooldown && !paused)
             Attack();
 
         cooldownTimer += Time.deltaTime;

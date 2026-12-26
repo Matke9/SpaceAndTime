@@ -251,15 +251,21 @@ SpaceAndTime/
       the `.meta` files (and every scene reference) follow them.
 - [x] Add one `.asmdef` per folder, declaring only the references it
       actually needs. The actual reference graph:
-      - `SpaceAndTime.Core` — no refs (leaf)
-      - `SpaceAndTime.Camera` — no refs (leaf)
+      - `SpaceAndTime.Input` → Unity.InputSystem (leaf; added in Phase 5)
+      - `SpaceAndTime.Core` → Input
+      - `SpaceAndTime.Camera` → Input
       - `SpaceAndTime.Audio` → Core
-      - `SpaceAndTime.Tiles` → Core
+      - `SpaceAndTime.Tiles` → Core, Input
       - `SpaceAndTime.Enemies` → Core
-      - `SpaceAndTime.Projectiles` → Core, Enemies
-      - `SpaceAndTime.Player` → Core, Projectiles
-      - `SpaceAndTime.UI` → Core, UnityEngine.UI
+      - `SpaceAndTime.Projectiles` → Core, Enemies, Input
+      - `SpaceAndTime.Player` → Core, Projectiles, Input
+      - `SpaceAndTime.UI` → Core, UnityEngine.UI, Input
       - `SpaceAndTime.Interactables` → Core, Player, Projectiles
+
+      Core must not reference any gameplay module: Core → Player would
+      be a cycle. When Core needs a gameplay module to react, raise an
+      event on `IGameState` / `IGameTime` and let that module subscribe
+      (e.g. `PlayerController` listens for `PlayerDied`).
 - [x] Add a `SpaceAndTime.Tests.EditMode.asmdef` under
       `Assets/Tests/EditMode/` so the existing test framework package
       finally has somewhere to run tests. Ships with `SmokeTests.cs`
@@ -275,17 +281,33 @@ module; `Test Runner` lists at least one (trivial) test that passes.
 
 ### Phase 5 — Input System migration (≈ 1 day, medium risk)
 
-The `.inputactions` asset is already in the repo; nothing uses it.
+The `.inputactions` asset was already in the repo (and assigned as the
+project-wide actions) but nothing used it.
 
-- [ ] Confirm `Active Input Handling` is `Both` in Player Settings.
-- [ ] Generate the C# class from `InputSystem_Actions.inputactions`.
-- [ ] Migrate `PlayerController.Update` to read from the generated
-      actions (`Move`, `Attack`). Wire the WASD/Arrow toggle as a
-      control scheme.
-- [ ] Migrate `UIManager.Update`'s Escape key to a `UI/Pause` action.
-- [ ] Migrate `PlayerAttack.Update`'s Space-to-shoot.
-- [ ] Migrate `DragDropSystem` (mouse) and `CameraZoom` (scroll) last,
-      since they're the noisiest.
+- [x] Confirm `Active Input Handling` is `Both` in Player Settings.
+      *Kept on Both for now: scenes still have UI that may use legacy
+      input. Switching to "Input System Package" only is a later step.*
+- [x] ~~Generate the C# class from `InputSystem_Actions.inputactions`.~~
+      *Replaced with a hand-written facade, `Assets/Scripts/Input/GameInput.cs`,
+      over the project-wide actions (`InputSystem.actions`). Same type
+      safety at call sites, no generated file to keep in sync, one shared
+      action instance (so runtime rebinds apply everywhere), and only the
+      `SpaceAndTime.Input` assembly references the Input System package.*
+- [x] Rewrite the actions asset for this game: maps `Player` (Move,
+      Attack), `Pointer` (Position), `Tiles` (Grab, Rotate), `Camera`
+      (Zoom), `Game` (Pause, Continue). The template's unused Player
+      actions were dropped; the `UI` map is untouched because the
+      scenes' `InputSystemUIInputModule` uses it.
+- [x] Migrate `PlayerController.Update` to `Player/Move`.
+      *The WASD/Arrow toggle was removed instead of becoming a control
+      scheme: there is only one player and the prefab always used WASD.
+      Both WASD and the arrow keys now move the player.*
+- [x] Migrate `UIManager.Update`'s Escape key to `Game/Pause`.
+- [x] Migrate `PlayerAttack.Update`'s Space-to-shoot to `Player/Attack`,
+      and `GameManager`'s Space-to-continue to `Game/Continue`.
+- [x] Migrate `DragDropSystem` (mouse), `HandController` (cursor),
+      `Projectile` (aim) and `CameraZoom` (scroll).
+- [ ] Build for WebGL and smoke-test in a browser (see risk register).
 
 **Acceptance:** `Input.GetKey` / `Input.GetMouseButton*` returns no
 hits under `Assets/Scripts/`; rebinding a key in the actions asset

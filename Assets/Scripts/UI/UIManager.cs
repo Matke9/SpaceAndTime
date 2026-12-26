@@ -16,7 +16,7 @@ public class UIManager : MonoBehaviour
     void Update()
     {
         AnimationTimer();
-        if (Input.GetKeyDown(KeyCode.Escape) && !is_animating)
+        if (GameInput.PausePressed && !is_animating)
         {
             bool paused = GameSystems.State?.IsPaused ?? false;
             if (!paused) Pause();

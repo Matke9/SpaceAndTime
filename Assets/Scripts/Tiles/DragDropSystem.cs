@@ -21,7 +21,7 @@ public class DragDropSystem : MonoBehaviour
     void Update()
     {
         bool paused = GameSystems.State?.IsPaused ?? false;
-        if (Input.GetMouseButtonDown(0) && !paused)
+        if (GameInput.GrabPressed && !paused)
         {
             if (draggableObjects.TryGetValue(GetMouseCell(), out draggedObject) && draggedObject.GetComponent<Draggable>().IsMovable)
             {
@@ -43,7 +43,7 @@ public class DragDropSystem : MonoBehaviour
                 lerpSpeed * Time.deltaTime
             );
             
-            if (Input.GetMouseButtonDown(1))
+            if (GameInput.RotatePressed)
             {
                 Vector3 currentRotation = draggedObject.transform.rotation.eulerAngles;
                 targetRotation = Quaternion.Euler(currentRotation.x, currentRotation.y, currentRotation.z - 90f);
@@ -72,7 +72,7 @@ public class DragDropSystem : MonoBehaviour
 
         }
 
-        if (Input.GetMouseButtonUp(0) && isDragging)
+        if (GameInput.GrabReleased && isDragging)
         {
             StopDragging();
         }
@@ -154,7 +154,7 @@ public class DragDropSystem : MonoBehaviour
 
     Vector2Int GetMouseCell()
     {
-        Vector3Int cellPos = grid.WorldToCell(Camera.main.ScreenToWorldPoint(Input.mousePosition));
+        Vector3Int cellPos = grid.WorldToCell(Camera.main.ScreenToWorldPoint(GameInput.PointerPosition));
         return new Vector2Int(cellPos.x, cellPos.y);
     }
 
@@ -170,7 +170,7 @@ public class DragDropSystem : MonoBehaviour
 
     Vector3 GetNewPositionMouse()
     {
-        Vector3 newPos = Camera.main.ScreenToWorldPoint(Input.mousePosition);
+        Vector3 newPos = Camera.main.ScreenToWorldPoint(GameInput.PointerPosition);
         newPos.z = 0;
         return newPos;
     }
@@ -187,7 +187,7 @@ public class DragDropSystem : MonoBehaviour
 
     private void UpdateOuterBrims()
     {
-        Vector2Int tilePos = (Vector2Int)grid.WorldToCell(Camera.main.ScreenToWorldPoint(Input.mousePosition));
+        Vector2Int tilePos = (Vector2Int)grid.WorldToCell(Camera.main.ScreenToWorldPoint(GameInput.PointerPosition));
         GameObject center_tile;
         bool has_center = draggableObjects.TryGetValue(tilePos, out center_tile);
 

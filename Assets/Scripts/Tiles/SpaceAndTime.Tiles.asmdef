@@ -2,7 +2,8 @@
     "name": "SpaceAndTime.Tiles",
     "rootNamespace": "",
     "references": [
-        "SpaceAndTime.Core"
+        "SpaceAndTime.Core",
+        "SpaceAndTime.Input"
     ],
     "includePlatforms": [],
     "excludePlatforms": [],

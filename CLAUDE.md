@@ -89,7 +89,7 @@ SpaceAndTime/
 │   ├── Sprites/                  # Mixed-language subfolders (see §6)
 │   ├── Texture/                  # (empty / placeholder)
 │   ├── TextMesh Pro/             # Stock TMP install
-│   ├── InputSystem_Actions.inputactions   # New Input System asset (UNUSED — see §5)
+│   ├── InputSystem_Actions.inputactions   # Project-wide input actions (see §5)
 │   ├── DefaultVolumeProfile.asset
 │   └── UniversalRenderPipelineGlobalSettings.asset
 ├── Packages/                     # manifest.json + packages-lock.json
@@ -266,15 +266,23 @@ refactor plan (`REFACTORING_PLAN.md`) describes what to change going forward.
   - `25/50` — thresholds where `SongSpeedUp` swaps music tracks.
 
 ### Input
-- The project has **the new Input System package installed** (1.13.0) and
-  a `.inputactions` asset (`Assets/InputSystem_Actions.inputactions`), but
-  **none of the gameplay scripts use it**. All input goes through the
-  legacy `UnityEngine.Input` (e.g. `Input.GetKey(KeyCode.W)`,
-  `Input.GetMouseButtonDown(0)`, `Input.GetAxis("Mouse ScrollWheel")`).
-- Both input backends are likely enabled in Player Settings ("Both"). If
-  you add new input handling, **stay on `UnityEngine.Input` for now** to
-  match the existing code — switching is a planned refactor, not a
-  drive-by change.
+- As of Phase 5, all gameplay input goes through the **Input System
+  package** via the project-wide actions asset
+  `Assets/InputSystem_Actions.inputactions` (assigned under Project
+  Settings → Input System Package).
+- Gameplay code reads input only through the static facade
+  `GameInput` (`Assets/Scripts/Input/`, assembly `SpaceAndTime.Input`):
+  `GameInput.Move`, `AttackPressed`, `PointerPosition`, `GrabPressed`,
+  `GrabReleased`, `RotatePressed`, `Zoom`, `PausePressed`,
+  `ContinuePressed`. **Do not use `UnityEngine.Input` or name keys in
+  gameplay code**, and don't reference `Unity.InputSystem` from other
+  assemblies.
+- To add a control: add the action to the asset (in the right map:
+  `Player`, `Pointer`, `Tiles`, `Camera`, `Game`), add one property to
+  `GameInput`, and add `SpaceAndTime.Input` to the consuming module's
+  asmdef if it isn't there yet. Leave the `UI` map alone: the scenes'
+  `InputSystemUIInputModule` uses it.
+- Active Input Handling is still "Both" in Player Settings.
 
 ### Prefabs / scenes
 - Prefabs live flat in `Assets/Prefabs/`. Note the **space** in
